@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MyAI - Offline LLM Chat</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: #0f0f0f;
+            color: #e4e4e7;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            max-width: 900px;
+            margin: 0 auto;
+            background-color: #0f0f0f;
+        }
+
+        .header {
+            background-color: #1a1a1a;
+            border-bottom: 1px solid #2a2a2a;
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 600;
+            color: #e4e4e7;
+        }
+
+        .header-buttons {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-clear {
+            background-color: transparent;
+            border: 1px solid #2a2a2a;
+            color: #e4e4e7;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-clear:hover {
+            background-color: #2a2a2a;
+            border-color: #7c6af7;
+            color: #7c6af7;
+        }
+
+        .btn-clear:active {
+            transform: scale(0.98);
+        }
+
+        .chat-window {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            scroll-behavior: smooth;
+        }
+
+        .chat-window::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .chat-window::-webkit-scrollbar-track {
+            background: #0f0f0f;
+        }
+
+        .chat-window::-webkit-scrollbar-thumb {
+            background: #2a2a2a;
+            border-radius: 4px;
+        }
+
+        .chat-window::-webkit-scrollbar-thumb:hover {
+            background: #3a3a3a;
+        }
+
+        .message-group {
+            margin-bottom: 16px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message {
+            display: flex;
+            margin-bottom: 8px;
+            word-wrap: break-word;
+            word-break: break-word;
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message.assistant {
+            justify-content: flex-start;
+        }
+
+        .message-bubble {
+            max-width: 75%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            line-height: 1.5;
+            font-size: 15px;
+        }
+
+        .message.user .message-bubble {
+            background-color: #7c6af7;
+            color: #ffffff;
+            border: 1px solid #6c5ae7;
+        }
+
+        .message.assistant .message-bubble {
+            background-color: #1e1e1e;
+            color: #e4e4e7;
+            border: 1px solid #2a2a2a;
+        }
+
+        .message.error .message-bubble {
+            background-color: #7f1d1d;
+            color: #fecaca;
+            border: 1px solid #b91c1c;
+        }
+
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 12px 16px;
+            background-color: #1e1e1e;
+            border-radius: 18px;
+            width: fit-content;
+            border: 1px solid #2a2a2a;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #7c6af7;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+            0%, 60%, 100% {
+                opacity: 0.3;
+                transform: translateY(0);
+            }
+            30% {
+                opacity: 1;
+                transform: translateY(-8px);
+            }
+        }
+
+        .input-container {
+            border-top: 1px solid #2a2a2a;
+            background-color: #1a1a1a;
+            padding: 16px 20px;
+            flex-shrink: 0;
+        }
+
+        .input-wrapper {
+            display: flex;
+            gap: 12px;
+            align-items: flex-end;
+        }
+
+        textarea {
+            flex: 1;
+            background-color: #2a2a2a;
+            border: 1px solid #3a3a3a;
+            color: #e4e4e7;
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 14px;
+            resize: none;
+            max-height: 120px;
+            min-height: 40px;
+            line-height: 1.4;
+            overflow-y: auto;
+            transition: border-color 0.2s ease;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #7c6af7;
+            box-shadow: 0 0 0 2px rgba(124, 106, 247, 0.1);
+        }
+
+        textarea::placeholder {
+            color: #71717a;
+        }
+
+        .btn-send {
+            background-color: #7c6af7;
+            border: none;
+            color: #ffffff;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 60px;
+        }
+
+        .btn-send:hover:not(:disabled) {
+            background-color: #8b7aff;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(124, 106, 247, 0.4);
+        }
+
+        .btn-send:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .btn-send:disabled {
+            background-color: #5a4a9f;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: #71717a;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        .empty-state h2 {
+            font-size: 20px;
+            margin-bottom: 8px;
+            color: #a1a1a6;
+        }
+
+        .empty-state p {
+            font-size: 14px;
+            color: #71717a;
+            max-width: 300px;
+        }
+
+        /* Responsive design */
+        @media (max-width: 768px) {
+            .message-bubble {
+                max-width: 90%;
+            }
+
+            .header {
+                padding: 12px 16px;
+            }
+
+            .header h1 {
+                font-size: 20px;
+            }
+
+            .input-container {
+                padding: 12px 16px;
+            }
+
+            .chat-window {
+                padding: 16px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                max-width: 100%;
+            }
+
+            .message-bubble {
+                max-width: 95%;
+            }
+
+            .header h1 {
+                font-size: 18px;
+            }
+
+            .btn-clear {
+                padding: 6px 12px;
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💬 MyAI</h1>
+            <div class="header-buttons">
+                <button class="btn-clear" onclick="clearChat()">Clear</button>
+            </div>
+        </div>
+
+        <div class="chat-window" id="chatWindow">
+            <div class="empty-state">
+                <div class="empty-state-icon">💡</div>
+                <h2>Welcome to MyAI</h2>
+                <p>Start a conversation with your offline AI assistant. Type a message below to begin.</p>
+            </div>
+        </div>
+
+        <div class="input-container">
+            <div class="input-wrapper">
+                <textarea 
+                    id="messageInput" 
+                    placeholder="Type your message... (Enter to send, Shift+Enter for newline)"
+                    rows="1"
+                ></textarea>
+                <button class="btn-send" id="sendBtn" onclick="sendMessage()">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        const SYSTEM_PROMPT = "You are a helpful, knowledgeable assistant. Provide clear, concise responses. You run offline on a local machine, so you may not have access to real-time information.";
+
+        // State
+        let messages = [];
+        let isWaiting = false;
+
+        // DOM Elements
+        const chatWindow = document.getElementById('chatWindow');
+        const messageInput = document.getElementById('messageInput');
+        const sendBtn = document.getElementById('sendBtn');
+
+        // Auto-resize textarea
+        messageInput.addEventListener('input', function () {
+            this.style.height = 'auto';
+            const scrollHeight = this.scrollHeight;
+            const maxHeight = 120;
+            this.style.height = Math.min(scrollHeight, maxHeight) + 'px';
+        });
+
+        // Send on Enter, newline on Shift+Enter
+        messageInput.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // Remove empty state when first message is sent
+        function removeEmptyState() {
+            const emptyState = chatWindow.querySelector('.empty-state');
+            if (emptyState) {
+                emptyState.remove();
+            }
+        }
+
+        // Append message bubble to chat
+        function appendMessage(role, content, isError = false) {
+            removeEmptyState();
+
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message-group`;
+
+            const bubble = document.createElement('div');
+            bubble.className = `message ${isError ? 'error' : role}`;
+
+            const bubbleContent = document.createElement('div');
+            bubbleContent.className = 'message-bubble';
+            bubbleContent.textContent = content;
+            bubbleContent.style.wordWrap = 'break-word';
+
+            bubble.appendChild(bubbleContent);
+            messageDiv.appendChild(bubble);
+            chatWindow.appendChild(messageDiv);
+
+            // Auto-scroll to bottom
+            setTimeout(() => {
+                chatWindow.scrollTop = chatWindow.scrollHeight;
+            }, 0);
+
+            return bubble;
+        }
+
+        // Show typing indicator
+        function showTypingIndicator() {
+            removeEmptyState();
+
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message-group`;
+            messageDiv.id = 'typing-indicator';
+
+            const bubble = document.createElement('div');
+            bubble.className = `message assistant`;
+
+            const indicator = document.createElement('div');
+            indicator.className = 'typing-indicator';
+
+            for (let i = 0; i < 3; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'typing-dot';
+                indicator.appendChild(dot);
+            }
+
+            bubble.appendChild(indicator);
+            messageDiv.appendChild(bubble);
+            chatWindow.appendChild(messageDiv);
+
+            // Auto-scroll to bottom
+            setTimeout(() => {
+                chatWindow.scrollTop = chatWindow.scrollHeight;
+            }, 0);
+        }
+
+        // Remove typing indicator
+        function removeTypingIndicator() {
+            const typing = document.getElementById('typing-indicator');
+            if (typing) {
+                typing.remove();
+            }
+        }
+
+        // Send message to backend and stream response
+        async function sendMessage() {
+            const userMessage = messageInput.value.trim();
+
+            if (!userMessage || isWaiting) {
+                return;
+            }
+
+            isWaiting = true;
+            sendBtn.disabled = true;
+
+            // Add user message to state and UI
+            messages.push({ role: 'user', content: userMessage });
+            appendMessage('user', userMessage);
+
+            // Clear input
+            messageInput.value = '';
+            messageInput.style.height = 'auto';
+
+            // Show typing indicator
+            showTypingIndicator();
+
+            try {
+                // POST to /chat with full message history
+                const response = await fetch('/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        messages: messages,
+                        system: SYSTEM_PROMPT,
+                    }),
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                // Read SSE stream
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+
+                removeTypingIndicator();
+
+                // Create assistant message bubble
+                const assistantMessage = { role: 'assistant', content: '' };
+                let assistantBubble = null;
+                let fullToken = '';
+
+                while (true) {
+                    const { done, value } = await reader.read();
+
+                    if (done) {
+                        break;
+                    }
+
+                    const chunk = decoder.decode(value, { stream: true });
+                    fullToken += chunk;
+
+                    // Process complete SSE lines
+                    const lines = fullToken.split('\n');
+                    fullToken = lines[lines.length - 1]; // Keep incomplete line
+
+                    for (let i = 0; i < lines.length - 1; i++) {
+                        const line = lines[i].trim();
+
+                        if (line === '[DONE]') {
+                            // Stream complete
+                            break;
+                        }
+
+                        if (line.startsWith('data: ')) {
+                            const jsonStr = line.substring(6);
+                            try {
+                                const data = JSON.parse(jsonStr);
+                                const token = data.token || '';
+
+                                if (token) {
+                                    assistantMessage.content += token;
+
+                                    // Create bubble on first token
+                                    if (!assistantBubble) {
+                                        assistantBubble = appendMessage('assistant', '');
+                                    }
+
+                                    // Update bubble content
+                                    const bubbleContent = assistantBubble.querySelector('.message-bubble');
+                                    bubbleContent.textContent = assistantMessage.content;
+
+                                    // Auto-scroll
+                                    chatWindow.scrollTop = chatWindow.scrollHeight;
+                                }
+                            } catch (e) {
+                                console.error('Failed to parse SSE data:', e);
+                            }
+                        }
+                    }
+                }
+
+                // Add assistant message to state if not empty
+                if (assistantMessage.content) {
+                    messages.push(assistantMessage);
+                } else {
+                    throw new Error('No response from Ollama');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                removeTypingIndicator();
+
+                let errorMsg = 'Error communicating with AI';
+                if (error.message.includes('HTTP')) {
+                    errorMsg = 'Connection error. Is Ollama running?';
+                } else if (error.message.includes('No response')) {
+                    errorMsg = 'Model returned empty response';
+                }
+
+                appendMessage('assistant', errorMsg, true);
+            } finally {
+                isWaiting = false;
+                sendBtn.disabled = false;
+                messageInput.focus();
+            }
+        }
+
+        // Clear chat history
+        function clearChat() {
+            if (confirm('Clear all messages? This cannot be undone.')) {
+                messages = [];
+                chatWindow.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">💡</div>
+                        <h2>Welcome to MyAI</h2>
+                        <p>Start a conversation with your offline AI assistant. Type a message below to begin.</p>
+                    </div>
+                `;
+                messageInput.value = '';
+                messageInput.focus();
+
+                // Optional: notify server
+                fetch('/clear', { method: 'POST' }).catch(e => console.error('Clear failed:', e));
+            }
+        }
+
+        // Focus input on load
+        window.addEventListener('load', () => {
+            messageInput.focus();
+        });
+    </script>
+</body>
+</html>
