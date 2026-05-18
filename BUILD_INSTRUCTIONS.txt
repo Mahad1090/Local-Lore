@@ -1,0 +1,184 @@
+QUICK BUILD & DEPLOYMENT GUIDE
+===============================
+
+STEP 1: PREPARE DEVELOPMENT MACHINE
+===================================
+
+Requirements:
+- Windows 10 or 11
+- Python 3.11+ (from python.org)
+- Git or direct file download
+
+Installation:
+1. Install Python 3.11+
+2. Verify: python --version
+3. Clone or download this project to a folder
+
+STEP 2: BUILD THE APPLICATION
+==============================
+
+In PowerShell (as Administrator):
+1. Navigate to project root
+   cd C:\path\to\project
+
+2. Run build script:
+   .\build.bat
+
+   This will:
+   - Install pip dependencies (flask, requests, pyinstaller)
+   - Run PyInstaller to create dist/MyAI/
+   - Create necessary folders
+
+   Output: dist/MyAI/ folder with bundled app
+
+STEP 3: PREPARE OLLAMA
+======================
+
+Download Ollama:
+1. Visit https://ollama.ai
+2. Download Windows installer
+3. Install (adds ollama to PATH)
+
+Option A: PRE-CACHE THE MODEL (Recommended for USB)
+1. Run PowerShell
+2. Command: ollama pull llama3.1:8b
+3. Wait for download (~5GB)
+4. Model cached at: C:\Users\<username>\.ollama\models\
+
+Copy to dist/MyAI/ollama/:
+1. Create folder: dist/MyAI/ollama/
+2. Copy ollama.exe from Ollama install to dist/MyAI/ollama/
+   (Usually: C:\Program Files\Ollama\ollama.exe)
+
+Option B: NO PRE-CACHE (Model downloads on first run)
+1. Just copy ollama.exe to dist/MyAI/ollama/
+2. First run requires internet (slow, ~5GB download)
+
+STEP 4: TEST ON DEVELOPMENT MACHINE
+====================================
+
+In PowerShell:
+1. cd dist\MyAI
+2. .\MyAI.exe
+3. Wait for console: "Flask app ready on http://localhost:5000"
+4. Browser should open automatically
+5. Type a test message and verify response
+
+STEP 5: DEPLOY TO USB
+=====================
+
+Setup USB:
+1. Format USB drive (8GB+ recommended)
+   - Format as exFAT or NTFS
+2. Create folder: \MyAI\
+
+Copy Application:
+1. Copy entire dist\MyAI\ folder to USB root
+   USB:\MyAI\
+   (All subfolders, all files)
+
+Verify USB Structure:
+USB:\MyAI\
+  ├── MyAI.exe ✓
+  ├── app.py ✓
+  ├── launcher.py ✓
+  ├── static\
+  │   └── index.html ✓
+  ├── ollama\
+  │   ├── ollama.exe ✓
+  │   └── .ollama\models\ (if pre-cached) ✓
+  ├── _internal\ ✓
+  └── lib\ ✓
+
+STEP 6: DEPLOY TO TARGET MACHINE
+=================================
+
+On Target (Windows 10/11):
+1. Insert USB
+2. Open Windows Explorer
+3. Navigate to USB:\MyAI\
+4. Double-click MyAI.exe
+5. Wait for console window with "Flask app ready..." message
+6. Browser opens automatically
+7. Start chatting!
+
+STEP 7: ON FIRST RUN
+====================
+
+On first run (if model not pre-cached):
+- Ollama will download llama3.1:8b (~5GB)
+- Requires internet connection during download
+- Takes 5-30 minutes depending on internet speed
+- Subsequent runs are instant
+
+To avoid first-run download:
+- Pre-cache model on development machine (Option A above)
+- Copy .ollama/models to USB
+
+TROUBLESHOOTING BUILD ERRORS
+=============================
+
+Error: "python is not recognized"
+Fix: Install Python 3.11+ from python.org, add to PATH
+
+Error: "pip install failed"
+Fix: Run PowerShell as Administrator
+
+Error: "PyInstaller failed"
+Fix: 
+1. Check Python 3.11+ installed: python --version
+2. Reinstall: pip install --upgrade pyinstaller
+3. Ensure no antivirus blocks temp files
+
+Error: "Cannot find llama3.1:8b"
+Fix: 
+1. Verify ollama.exe copied to dist/MyAI/ollama/
+2. First run will auto-download if not pre-cached
+
+Error: "Connection refused on localhost:5000"
+Fix:
+1. Check if ports 5000 or 11434 in use: netstat -ano | findstr :5000
+2. Close other apps using those ports
+3. Windows Firewall: Allow Python through firewall
+
+FINAL CHECKLIST
+===============
+
+Before giving USB to user:
+☐ dist/MyAI/ folder exists
+☐ MyAI.exe is in dist/MyAI/
+☐ static/index.html exists
+☐ ollama/ollama.exe exists
+☐ Tested on development machine (test message works)
+☐ Model cached locally OR user understands first-run internet need
+☐ USB is 8GB+ formatted exFAT/NTFS
+☐ Copied entire dist/MyAI/ to USB:\MyAI\
+☐ README.txt accessible on USB for user reference
+
+COMMON QUESTIONS
+================
+
+Q: Can I use a different model?
+A: Yes. Edit app.py, change MODEL_NAME to any Ollama-supported model,
+   rebuild with build.bat
+
+Q: Do I need internet on the USB machine?
+A: Only on first run IF model is not pre-cached. After that, zero internet.
+
+Q: Can multiple people use it?
+A: Yes, but one at a time. Only one instance of MyAI.exe can run.
+
+Q: How do I update the app?
+A: Rebuild on dev machine, copy dist/MyAI/ to USB, overwrite old folder.
+
+Q: What if Ollama crashes?
+A: Close MyAI.exe and rerun. Ollama resets on each launch.
+
+Q: Custom system prompt?
+A: Edit static/index.html, find SYSTEM_PROMPT variable, update, rebuild.
+
+Q: Can I remove the Flask/Ollama console window?
+A: It's already hidden by launcher.py! If you see a console, it's intentional
+   (for troubleshooting). To completely hide, check Task Scheduler for background.
+
+================================================================================
